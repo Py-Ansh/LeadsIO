@@ -1,0 +1,8 @@
+.env
+proxies.txt
+sessions/*.json
+leads.db
+leads.db-wal
+leads.db-shm
+__pycache__/
+*.pyc

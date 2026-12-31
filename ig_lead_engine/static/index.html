@@ -1,0 +1,1333 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>IG Lead Engine — Outreach &amp; Review Dashboard</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+</head>
+<body class="bg-slate-50 text-slate-900 min-h-screen">
+  <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6 space-y-6">
+
+    <!-- Header -->
+    <header class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
+      <div>
+        <h1 class="text-2xl font-bold tracking-tight text-slate-900">IG Lead Engine</h1>
+        <p class="text-sm text-slate-500">Mid-range Instagram creator discovery (50k–200k), outreach sender &amp; reply review</p>
+      </div>
+      <div class="flex items-center gap-2">
+        <span id="toast" class="hidden text-sm px-3 py-1.5 rounded-lg bg-slate-900 text-white shadow"></span>
+        <button
+          onclick="refreshAll()"
+          class="px-3 py-1.5 text-sm font-medium rounded-lg border border-slate-300 bg-white hover:bg-slate-100 transition"
+        >
+          Refresh
+        </button>
+      </div>
+    </header>
+
+    <!-- Top Stats Bar -->
+    <section class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-3">
+      <div class="bg-white rounded-xl border border-slate-200 p-4 shadow-sm">
+        <p class="text-xs font-medium text-slate-500 uppercase tracking-wide">Queued</p>
+        <p id="stat-queued" class="text-2xl font-bold mt-1 text-slate-800">0</p>
+      </div>
+      <div class="bg-white rounded-xl border border-slate-200 p-4 shadow-sm">
+        <p class="text-xs font-medium text-slate-500 uppercase tracking-wide">Scraped (w/ Email)</p>
+        <p class="text-2xl font-bold mt-1 text-blue-600">
+          <span id="stat-scraped">0</span>
+          <span class="text-sm font-medium text-slate-400">
+            (<span id="stat-scraped-email">0</span>)
+          </span>
+        </p>
+      </div>
+      <div class="bg-white rounded-xl border border-slate-200 p-4 shadow-sm">
+        <p class="text-xs font-medium text-slate-500 uppercase tracking-wide">Emailed</p>
+        <p id="stat-emailed" class="text-2xl font-bold mt-1 text-indigo-600">0</p>
+      </div>
+      <div class="bg-white rounded-xl border border-amber-200 p-4 shadow-sm bg-amber-50/40">
+        <p class="text-xs font-medium text-amber-700 uppercase tracking-wide">Replied</p>
+        <p id="stat-replied" class="text-2xl font-bold mt-1 text-amber-600">0</p>
+      </div>
+      <div class="bg-white rounded-xl border border-emerald-200 p-4 shadow-sm bg-emerald-50/40">
+        <p class="text-xs font-medium text-emerald-700 uppercase tracking-wide">Accepted</p>
+        <p id="stat-accepted" class="text-2xl font-bold mt-1 text-emerald-600">0</p>
+      </div>
+      <div class="bg-white rounded-xl border border-rose-200 p-4 shadow-sm bg-rose-50/40">
+        <p class="text-xs font-medium text-rose-700 uppercase tracking-wide">Rejected</p>
+        <p id="stat-rejected" class="text-2xl font-bold mt-1 text-rose-600">0</p>
+      </div>
+    </section>
+
+    <!-- Quick Actions Panel -->
+    <section class="grid grid-cols-1 lg:grid-cols-3 gap-4">
+      <div class="lg:col-span-2 bg-white rounded-xl border border-slate-200 p-4 shadow-sm space-y-3">
+        <div class="flex items-center justify-between">
+          <h2 class="text-sm font-semibold text-slate-800">Add Seed Usernames</h2>
+          <span class="text-xs text-slate-400">Newline or comma separated</span>
+        </div>
+        <div class="flex flex-col sm:flex-row gap-2">
+          <textarea
+            id="seed-input"
+            rows="2"
+            placeholder="creator_one, creator_two&#10;@creator_three"
+            class="flex-1 rounded-lg border border-slate-300 px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-slate-400"
+          ></textarea>
+          <button
+            id="btn-add-seeds"
+            onclick="addSeeds()"
+            class="sm:w-40 px-4 py-2 text-sm font-semibold rounded-lg bg-slate-900 text-white hover:bg-slate-800 transition"
+          >
+            Add Seeds
+          </button>
+        </div>
+      </div>
+
+      <div class="bg-white rounded-xl border border-slate-200 p-4 shadow-sm flex flex-col justify-between gap-2">
+        <h2 class="text-sm font-semibold text-slate-800">Campaign Actions</h2>
+        <div class="flex flex-col gap-2">
+          <div class="grid grid-cols-2 gap-2">
+            <a
+              href="/api/export/csv"
+              class="text-center px-3 py-2 text-xs font-semibold rounded-lg bg-blue-600 text-white hover:bg-blue-700 transition"
+            >
+              Export Ready Emails (CSV)
+            </a>
+            <button
+              id="btn-mark-emailed"
+              onclick="markExportedEmailed()"
+              class="px-3 py-2 text-xs font-semibold rounded-lg bg-indigo-600 text-white hover:bg-indigo-700 transition"
+            >
+              Mark Exported as Emailed
+            </button>
+          </div>
+          <button
+            id="btn-sync-inbox"
+            onclick="syncInbox()"
+            class="w-full px-3 py-2 text-sm font-semibold rounded-lg bg-amber-500 text-white hover:bg-amber-600 transition flex items-center justify-center gap-2"
+          >
+            <span id="sync-spinner" class="hidden inline-block w-4 h-4 border-2 border-white border-t-transparent rounded-full animate-spin"></span>
+            <span id="sync-label">Sync Inbox Replies</span>
+          </button>
+        </div>
+      </div>
+    </section>
+
+    <!-- Tabs -->
+    <div class="border-b border-slate-200 flex flex-wrap gap-6 text-sm font-medium">
+      <button
+        id="tab-btn-replied"
+        onclick="switchTab('replied')"
+        class="pb-3 border-b-2 border-slate-900 text-slate-900 flex items-center gap-1.5"
+      >
+        Replies to Review
+        <span id="badge-replied" class="hidden text-xs px-1.5 py-0.5 rounded-full bg-amber-100 text-amber-800 font-semibold">0</span>
+      </button>
+      <button
+        id="tab-btn-email"
+        onclick="switchTab('email')"
+        class="pb-3 border-b-2 border-transparent text-slate-500 hover:text-slate-700 flex items-center gap-1.5"
+      >
+        Send Emails &amp; Template
+        <span id="badge-ready" class="hidden text-xs px-1.5 py-0.5 rounded-full bg-indigo-100 text-indigo-700 font-semibold">0</span>
+      </button>
+      <button
+        id="tab-btn-scraper"
+        onclick="switchTab('scraper')"
+        class="pb-3 border-b-2 border-transparent text-slate-500 hover:text-slate-700 flex items-center gap-1.5"
+      >
+        Scraper Control
+        <span id="dot-scraper-running" class="hidden inline-block w-2 h-2 rounded-full bg-emerald-500 animate-pulse"></span>
+      </button>
+      <button
+        id="tab-btn-all"
+        onclick="switchTab('all')"
+        class="pb-3 border-b-2 border-transparent text-slate-500 hover:text-slate-700"
+      >
+        All Leads
+      </button>
+      <button
+        id="tab-btn-accounts"
+        onclick="switchTab('accounts')"
+        class="pb-3 border-b-2 border-transparent text-slate-500 hover:text-slate-700"
+      >
+        Burner Accounts
+      </button>
+    </div>
+
+    <!-- Tab 1: Replies to Review -->
+    <section id="tab-replied" class="space-y-3">
+      <div id="replies-container" class="space-y-3"></div>
+    </section>
+
+    <!-- Tab 2: Send Emails & Template -->
+    <section id="tab-email" class="hidden space-y-5">
+      <!-- SMTP Status Banner -->
+      <div id="smtp-status-banner" class="rounded-xl border border-slate-200 bg-white px-4 py-3 text-sm flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2">
+        <span class="text-slate-600">Checking email sender settings...</span>
+      </div>
+
+      <!-- Daily Gmail Quota Bar -->
+      <div class="rounded-xl border border-slate-200 bg-white px-4 py-3 shadow-sm space-y-2">
+        <div class="flex flex-wrap items-center justify-between gap-2 text-sm">
+          <span class="font-semibold text-slate-800">Daily Email Quota (Auto-Cutoff)</span>
+          <span id="quota-text" class="text-xs font-semibold text-slate-600">0 / 450 sent today · 450 remaining</span>
+        </div>
+        <div class="w-full h-2 rounded-full bg-slate-100 overflow-hidden">
+          <div id="quota-bar" class="h-full bg-indigo-600 transition-all" style="width:0%"></div>
+        </div>
+        <p id="quota-note" class="text-xs text-slate-500">
+          If more accounts are ready than remaining slots today, only the allowed number will be sent and the rest stay queued for tomorrow.
+        </p>
+      </div>
+
+      <!-- Template Editor + Live Preview -->
+      <div class="grid grid-cols-1 lg:grid-cols-2 gap-5">
+        <!-- Editor -->
+        <div class="bg-white rounded-xl border border-slate-200 p-5 shadow-sm space-y-4">
+          <div class="flex items-center justify-between">
+            <h2 class="text-base font-bold text-slate-900">Email Template Editor</h2>
+            <div class="flex items-center gap-2">
+              <button
+                onclick="resetEmailTemplate()"
+                class="px-2.5 py-1 text-xs font-medium rounded-lg border border-slate-300 text-slate-600 hover:bg-slate-100 transition"
+              >
+                Reset Default
+              </button>
+              <button
+                onclick="saveEmailTemplate()"
+                class="px-3 py-1 text-xs font-semibold rounded-lg bg-slate-900 text-white hover:bg-slate-800 transition"
+              >
+                Save Template
+              </button>
+            </div>
+          </div>
+
+          <div class="space-y-1">
+            <label for="tpl-subject" class="block text-xs font-semibold uppercase tracking-wide text-slate-500">Subject Line</label>
+            <input
+              id="tpl-subject"
+              type="text"
+              oninput="schedulePreview()"
+              class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-400"
+            />
+          </div>
+
+          <div class="space-y-1">
+            <div class="flex items-center justify-between">
+              <label for="tpl-body" class="block text-xs font-semibold uppercase tracking-wide text-slate-500">Body Template</label>
+              <span class="text-[11px] text-slate-400">Live styled HTML auto-generated</span>
+            </div>
+            <textarea
+              id="tpl-body"
+              rows="16"
+              oninput="schedulePreview()"
+              class="w-full rounded-lg border border-slate-300 px-3 py-2.5 text-sm font-mono leading-relaxed focus:outline-none focus:ring-2 focus:ring-indigo-400"
+            ></textarea>
+          </div>
+
+          <div class="rounded-lg bg-slate-50 border border-slate-200 px-3 py-2.5 text-xs text-slate-600 flex flex-wrap gap-x-4 gap-y-1">
+            <span><code class="font-semibold text-indigo-700">{NAME}</code> → Creator name / ID</span>
+            <span><code class="font-semibold text-indigo-700">{FOLLOWER_COUNT}</code> → Formatted followers</span>
+            <span><code class="font-semibold text-slate-800">**bold**</code> → <strong>Bold</strong></span>
+            <span><code class="font-semibold text-emerald-700">==highlight==</code> → <span class="bg-emerald-100 text-emerald-800 px-1 rounded font-semibold">Highlight</span></span>
+            <span><code class="font-semibold text-slate-800">- item</code> → Styled bullet box</span>
+          </div>
+
+          <!-- Send Test Email -->
+          <div class="pt-2 border-t border-slate-100 flex flex-col sm:flex-row gap-2">
+            <input
+              id="test-email-input"
+              type="email"
+              placeholder="your_email@gmail.com (for test send)"
+              class="flex-1 rounded-lg border border-slate-300 px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-400"
+            />
+            <button
+              id="btn-send-test"
+              onclick="sendTestEmail()"
+              class="px-4 py-2 text-sm font-semibold rounded-lg border border-indigo-300 bg-indigo-50 text-indigo-700 hover:bg-indigo-100 transition whitespace-nowrap"
+            >
+              Send Test Email
+            </button>
+          </div>
+        </div>
+
+        <!-- Live Preview -->
+        <div class="bg-white rounded-xl border border-slate-200 shadow-sm overflow-hidden flex flex-col">
+          <div class="px-4 py-3 bg-slate-50 border-b border-slate-200 flex items-center justify-between gap-2">
+            <div class="min-w-0">
+              <p class="text-xs font-semibold uppercase tracking-wide text-slate-500">Live Email Preview</p>
+              <p id="preview-subject" class="text-sm font-semibold text-slate-900 truncate mt-0.5">—</p>
+            </div>
+            <span id="preview-meta" class="text-xs text-slate-400 shrink-0"></span>
+          </div>
+          <iframe
+            id="email-preview-frame"
+            sandbox=""
+            class="w-full flex-1 min-h-[560px] bg-slate-100 border-0"
+          ></iframe>
+        </div>
+      </div>
+
+      <!-- Ready Verified Creators Queue -->
+      <div class="bg-white rounded-xl border border-slate-200 shadow-sm overflow-hidden">
+        <div class="px-4 py-3 border-b border-slate-200 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
+          <div>
+            <h3 class="text-sm font-bold text-slate-900">Verified Accounts Ready to Email</h3>
+            <p class="text-xs text-slate-500">Status = <code>scraped</code> with a valid email. Each successful send automatically flips to <code>emailed</code>.</p>
+          </div>
+          <div class="flex flex-wrap items-center gap-2">
+            <button
+              id="btn-send-selected"
+              type="button"
+              onclick="requestSendConfirm(false)"
+              class="px-3.5 py-2 text-xs font-semibold rounded-lg bg-indigo-600 text-white hover:bg-indigo-700 transition flex items-center gap-1.5"
+            >
+              <span id="send-spinner-sel" class="hidden inline-block w-3.5 h-3.5 border-2 border-white border-t-transparent rounded-full animate-spin"></span>
+              <span id="label-send-sel">Send to Selected</span>
+            </button>
+            <button
+              id="btn-send-all"
+              type="button"
+              onclick="requestSendConfirm(true)"
+              class="px-3.5 py-2 text-xs font-semibold rounded-lg bg-emerald-600 text-white hover:bg-emerald-700 transition flex items-center gap-1.5"
+            >
+              <span id="send-spinner-all" class="hidden inline-block w-3.5 h-3.5 border-2 border-white border-t-transparent rounded-full animate-spin"></span>
+              <span id="label-send-all">Send to All Ready (0)</span>
+            </button>
+          </div>
+        </div>
+
+        <!-- Inline Send Confirmation Bar (replaces browser confirm() popup) -->
+        <div id="send-confirm-bar" class="hidden px-4 py-3 bg-amber-50 border-b border-amber-200 flex flex-wrap items-center justify-between gap-2 text-sm">
+          <span id="send-confirm-text" class="text-amber-900 font-medium"></span>
+          <div class="flex items-center gap-2">
+            <button
+              type="button"
+              onclick="cancelSendConfirm()"
+              class="px-3 py-1.5 text-xs font-medium rounded-lg border border-slate-300 bg-white text-slate-700 hover:bg-slate-100 transition"
+            >
+              Cancel
+            </button>
+            <button
+              type="button"
+              id="btn-confirm-send"
+              onclick="executeConfirmedSend()"
+              class="px-3.5 py-1.5 text-xs font-semibold rounded-lg bg-emerald-600 text-white hover:bg-emerald-700 transition"
+            >
+              Confirm &amp; Send Now
+            </button>
+          </div>
+        </div>
+
+        <div id="send-results-box" class="hidden px-4 py-2.5 bg-slate-50 border-b border-slate-200 text-xs text-slate-700"></div>
+
+        <div class="overflow-x-auto">
+          <table class="w-full text-left text-sm">
+            <thead class="bg-slate-50 text-slate-500 text-xs uppercase border-b border-slate-200">
+              <tr>
+                <th class="px-4 py-3 w-10">
+                  <input id="select-all-ready" type="checkbox" onchange="toggleSelectAllReady(this)" class="rounded border-slate-300" />
+                </th>
+                <th class="px-4 py-3">Username</th>
+                <th class="px-4 py-3">{NAME} Value</th>
+                <th class="px-4 py-3">Followers</th>
+                <th class="px-4 py-3">Email</th>
+                <th class="px-4 py-3">Source Seed</th>
+              </tr>
+            </thead>
+            <tbody id="ready-table-body" class="divide-y divide-slate-100"></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- Tab 3: Scraper Control & Live Monitor -->
+    <section id="tab-scraper" class="hidden space-y-5">
+      <!-- Two-Phase Discovery Readiness & Quick Launch -->
+      <div class="grid grid-cols-1 md:grid-cols-3 gap-3">
+        <div class="bg-white rounded-xl border border-slate-200 p-4 shadow-sm">
+          <p class="text-xs font-semibold uppercase tracking-wide text-slate-500">1. Queued to Verify (Emails)</p>
+          <p id="sc-readiness-queued" class="text-2xl font-bold mt-1 text-amber-600">0</p>
+          <p id="sc-readiness-queued-note" class="text-xs text-slate-500 mt-1">Ready to verify anytime.</p>
+        </div>
+        <div class="bg-white rounded-xl border border-slate-200 p-4 shadow-sm">
+          <p class="text-xs font-semibold uppercase tracking-wide text-slate-500">2. Ready to Expand (50k–200k)</p>
+          <p id="sc-readiness-expandable" class="text-2xl font-bold mt-1 text-indigo-600">0</p>
+          <p class="text-xs text-slate-500 mt-1">Accessible anytime — no lock.</p>
+        </div>
+        <div class="bg-white rounded-xl border border-slate-200 p-4 shadow-sm">
+          <p class="text-xs font-semibold uppercase tracking-wide text-slate-500">Unauth Rotating Proxies</p>
+          <p id="sc-readiness-proxies" class="text-2xl font-bold mt-1 text-emerald-600">0</p>
+          <p class="text-xs text-slate-500 mt-1">Falls back to your IP if all fail.</p>
+        </div>
+      </div>
+
+      <!-- Status & Controls Bar -->
+      <div class="bg-white rounded-xl border border-slate-200 p-4 shadow-sm flex flex-col lg:flex-row lg:items-center lg:justify-between gap-3">
+        <div class="space-y-1">
+          <div class="flex items-center gap-2.5">
+            <h2 class="text-base font-bold text-slate-900">BFS Scraper Control</h2>
+            <span id="scraper-status-pill" class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-xs font-semibold bg-slate-100 text-slate-700">
+              Idle
+            </span>
+          </div>
+          <p id="scraper-meta-text" class="text-xs text-slate-500">Run Verify Emails or Discover New Accounts anytime — or switch modes in one click while running.</p>
+        </div>
+        <div class="flex flex-wrap items-center gap-2 shrink-0">
+          <button
+            id="btn-start-verify"
+            type="button"
+            onclick="startOrSwitchScraper('verify')"
+            class="px-3.5 py-2 text-xs font-semibold rounded-lg bg-blue-600 text-white hover:bg-blue-700 disabled:opacity-40 disabled:cursor-not-allowed transition"
+          >
+            Verify Queue Emails
+          </button>
+          <button
+            id="btn-start-discover"
+            type="button"
+            onclick="startOrSwitchScraper('discover')"
+            class="px-3.5 py-2 text-xs font-semibold rounded-lg bg-indigo-600 text-white hover:bg-indigo-700 disabled:opacity-40 disabled:cursor-not-allowed transition"
+          >
+            Discover New Accounts
+          </button>
+          <button
+            id="btn-start-auto"
+            type="button"
+            onclick="startOrSwitchScraper('auto')"
+            class="px-3.5 py-2 text-xs font-semibold rounded-lg bg-emerald-600 text-white hover:bg-emerald-700 disabled:opacity-40 disabled:cursor-not-allowed transition"
+          >
+            Verify All → Then Discover
+          </button>
+          <button
+            id="btn-stop-scraper"
+            type="button"
+            onclick="stopScraper()"
+            disabled
+            class="px-3.5 py-2 text-xs font-semibold rounded-lg bg-rose-600 text-white hover:bg-rose-700 disabled:opacity-40 disabled:cursor-not-allowed transition"
+          >
+            Stop Scraper
+          </button>
+        </div>
+      </div>
+
+      <!-- Parameters Form -->
+      <div class="bg-white rounded-xl border border-slate-200 p-5 shadow-sm space-y-4">
+        <div class="flex items-center justify-between">
+          <h3 class="text-sm font-bold text-slate-900">Scraper Parameters</h3>
+          <span class="text-xs text-slate-400">Locked while running</span>
+        </div>
+        <div class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-4 text-sm">
+          <label class="space-y-1">
+            <span class="text-xs font-semibold text-slate-500">Max Profiles (blank = all)</span>
+            <input id="sc-max-profiles" type="number" min="1" placeholder="Unlimited" class="sc-param w-full rounded-lg border border-slate-300 px-3 py-1.5 text-sm" />
+          </label>
+          <label class="space-y-1">
+            <span class="text-xs font-semibold text-slate-500">Min Followers</span>
+            <input id="sc-min-followers" type="number" min="0" value="50000" class="sc-param w-full rounded-lg border border-slate-300 px-3 py-1.5 text-sm" />
+          </label>
+          <label class="space-y-1">
+            <span class="text-xs font-semibold text-slate-500">Max Followers</span>
+            <input id="sc-max-followers" type="number" min="1" value="200000" class="sc-param w-full rounded-lg border border-slate-300 px-3 py-1.5 text-sm" />
+          </label>
+          <label class="space-y-1">
+            <span class="text-xs font-semibold text-slate-500">Followings Fetch Limit</span>
+            <input id="sc-following-limit" type="number" min="0" value="1000" class="sc-param w-full rounded-lg border border-slate-300 px-3 py-1.5 text-sm" />
+          </label>
+          <label class="space-y-1">
+            <span class="text-xs font-semibold text-slate-500">Unauth Checks / Creator</span>
+            <input id="sc-unauth-max-checks" type="number" min="0" value="150" class="sc-param w-full rounded-lg border border-slate-300 px-3 py-1.5 text-sm" />
+          </label>
+          <label class="space-y-1">
+            <span class="text-xs font-semibold text-slate-500">Batch Size (per burner)</span>
+            <input id="sc-batch-size" type="number" min="1" value="25" class="sc-param w-full rounded-lg border border-slate-300 px-3 py-1.5 text-sm" />
+          </label>
+          <label class="space-y-1">
+            <span class="text-xs font-semibold text-slate-500">Daily Req Cap / Burner</span>
+            <input id="sc-daily-limit" type="number" min="1" value="200" class="sc-param w-full rounded-lg border border-slate-300 px-3 py-1.5 text-sm" />
+          </label>
+          <div class="grid grid-cols-2 gap-2">
+            <label class="space-y-1">
+              <span class="text-xs font-semibold text-slate-500">IG Delay Min (s)</span>
+              <input id="sc-delay-min" type="number" min="1" value="15" class="sc-param w-full rounded-lg border border-slate-300 px-2.5 py-1.5 text-sm" />
+            </label>
+            <label class="space-y-1">
+              <span class="text-xs font-semibold text-slate-500">Max (s)</span>
+              <input id="sc-delay-max" type="number" min="1" value="40" class="sc-param w-full rounded-lg border border-slate-300 px-2.5 py-1.5 text-sm" />
+            </label>
+          </div>
+          <div class="grid grid-cols-2 gap-2">
+            <label class="space-y-1">
+              <span class="text-xs font-semibold text-slate-500">Unauth Min (s)</span>
+              <input id="sc-unauth-delay-min" type="number" step="0.1" min="0" value="4.0" class="sc-param w-full rounded-lg border border-slate-300 px-2.5 py-1.5 text-sm" />
+            </label>
+            <label class="space-y-1">
+              <span class="text-xs font-semibold text-slate-500">Max (s)</span>
+              <input id="sc-unauth-delay-max" type="number" step="0.1" min="0" value="10.0" class="sc-param w-full rounded-lg border border-slate-300 px-2.5 py-1.5 text-sm" />
+            </label>
+          </div>
+        </div>
+      </div>
+
+      <!-- Live Terminal Log Viewer -->
+      <div class="bg-slate-950 rounded-xl border border-slate-800 shadow-sm overflow-hidden">
+        <div class="px-4 py-2.5 bg-slate-900 border-b border-slate-800 flex flex-wrap items-center justify-between gap-2 text-xs">
+          <span class="text-slate-300 font-semibold font-mono">Live Scraper Logs (<span id="scraper-log-count">0</span>)</span>
+          <div class="flex items-center gap-3 text-slate-400">
+            <label class="flex items-center gap-1.5 cursor-pointer">
+              <input id="scraper-autoscroll" type="checkbox" checked class="rounded border-slate-600" />
+              Auto-scroll
+            </label>
+            <button type="button" onclick="clearScraperLogs()" class="px-2 py-1 rounded bg-slate-800 text-slate-200 hover:bg-slate-700 transition">
+              Clear
+            </button>
+          </div>
+        </div>
+        <pre id="scraper-log-box" class="p-4 text-xs font-mono text-emerald-300 leading-relaxed h-96 overflow-y-auto whitespace-pre-wrap break-words">No logs yet. Click "Start Scraper" to begin.</pre>
+      </div>
+    </section>
+
+    <!-- Tab 4: All Leads -->
+    <section id="tab-all" class="hidden space-y-3">
+      <div class="flex flex-wrap items-center gap-3 bg-white rounded-xl border border-slate-200 p-3">
+        <label class="text-sm text-slate-600 flex items-center gap-2">
+          Status:
+          <select id="filter-status" onchange="loadAllLeads()" class="rounded-lg border border-slate-300 px-2.5 py-1.5 text-sm">
+            <option value="">All</option>
+            <option value="queued">Queued</option>
+            <option value="scraped">Scraped</option>
+            <option value="emailed">Emailed</option>
+            <option value="replied">Replied</option>
+            <option value="accepted">Accepted</option>
+            <option value="rejected">Rejected</option>
+          </select>
+        </label>
+        <label class="text-sm text-slate-600 flex items-center gap-2 cursor-pointer">
+          <input id="filter-email" type="checkbox" onchange="loadAllLeads()" class="rounded border-slate-300" />
+          Has Email Only
+        </label>
+        <span id="leads-count" class="ml-auto text-xs text-slate-400"></span>
+      </div>
+
+      <div class="bg-white rounded-xl border border-slate-200 shadow-sm overflow-x-auto">
+        <table class="w-full text-left text-sm">
+          <thead class="bg-slate-50 text-slate-500 text-xs uppercase border-b border-slate-200">
+            <tr>
+              <th class="px-4 py-3">Username</th>
+              <th class="px-4 py-3">Followers</th>
+              <th class="px-4 py-3">Email</th>
+              <th class="px-4 py-3">Status</th>
+              <th class="px-4 py-3">Source Seed</th>
+              <th class="px-4 py-3">External URL</th>
+            </tr>
+          </thead>
+          <tbody id="leads-table-body" class="divide-y divide-slate-100"></tbody>
+        </table>
+      </div>
+    </section>
+
+    <!-- Tab 4: Burner Accounts -->
+    <section id="tab-accounts" class="hidden">
+      <div class="bg-white rounded-xl border border-slate-200 shadow-sm overflow-x-auto">
+        <table class="w-full text-left text-sm">
+          <thead class="bg-slate-50 text-slate-500 text-xs uppercase border-b border-slate-200">
+            <tr>
+              <th class="px-4 py-3">Account</th>
+              <th class="px-4 py-3">Session File</th>
+              <th class="px-4 py-3">Proxy</th>
+              <th class="px-4 py-3">Daily Requests</th>
+              <th class="px-4 py-3">Last Reset</th>
+              <th class="px-4 py-3">Health / Cooldown</th>
+            </tr>
+          </thead>
+          <tbody id="accounts-table-body" class="divide-y divide-slate-100"></tbody>
+        </table>
+      </div>
+    </section>
+
+  </div>
+
+  <script>
+    let currentTab = 'replied';
+    let toastTimer = null;
+    let previewTimer = null;
+    let readyLeads = [];
+    let templateLoaded = false;
+    let emailQuota = { daily_limit: 450, sent_today: 0, remaining_today: 450 };
+    let pendingSendMode = null; // null | 'all' | 'selected'
+    let scraperPollTimer = null;
+    let scraperDefaultsLoaded = false;
+    let lastScraperLogTotal = 0;
+    let scraperIsRunning = false;
+    let activeScraperMode = null;
+
+    function renderQuotaUI(q) {
+      if (!q) return;
+      emailQuota = q;
+      const limit = Math.max(1, Number(q.daily_limit || 450));
+      const sent = Number(q.sent_today || 0);
+      const rem = Number(q.remaining_today ?? Math.max(0, limit - sent));
+      const pct = Math.min(100, Math.round((sent / limit) * 100));
+
+      document.getElementById('quota-text').textContent =
+        `${formatNumber(sent)} / ${formatNumber(limit)} sent today · ${formatNumber(rem)} remaining`;
+      const bar = document.getElementById('quota-bar');
+      bar.style.width = `${pct}%`;
+      bar.className = `h-full transition-all ${rem === 0 ? 'bg-rose-600' : pct >= 80 ? 'bg-amber-500' : 'bg-indigo-600'}`;
+
+      const note = document.getElementById('quota-note');
+      if (rem === 0) {
+        note.innerHTML = `<strong class="text-rose-600">Daily limit reached!</strong> Remaining leads stay safely in <code>scraped</code> until tomorrow (UTC reset).`;
+      } else {
+        note.textContent = `If more accounts are ready than ${rem} remaining slot(s) today, only the first ${rem} will be sent and the rest stay ready for tomorrow.`;
+      }
+    }
+
+    function showToast(msg, isError = false) {
+      const el = document.getElementById('toast');
+      el.textContent = msg;
+      el.className = `text-sm px-3 py-1.5 rounded-lg shadow ${
+        isError ? 'bg-rose-600 text-white' : 'bg-slate-900 text-white'
+      }`;
+      el.classList.remove('hidden');
+      clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => el.classList.add('hidden'), 4000);
+    }
+
+    function escapeHtml(str) {
+      if (str === null || str === undefined) return '';
+      return String(str)
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;')
+        .replace(/'/g, '&#39;');
+    }
+
+    function formatNumber(num) {
+      if (num === null || num === undefined) return '—';
+      return Number(num).toLocaleString();
+    }
+
+    function statusBadge(status) {
+      const map = {
+        queued: 'bg-slate-100 text-slate-700',
+        scraped: 'bg-blue-100 text-blue-700',
+        emailed: 'bg-indigo-100 text-indigo-700',
+        replied: 'bg-amber-100 text-amber-800',
+        accepted: 'bg-emerald-100 text-emerald-700',
+        rejected: 'bg-rose-100 text-rose-700',
+      };
+      const cls = map[status] || 'bg-slate-100 text-slate-700';
+      return `<span class="inline-flex px-2 py-0.5 rounded-full text-xs font-semibold ${cls}">${escapeHtml(status)}</span>`;
+    }
+
+    function switchTab(tab) {
+      currentTab = tab;
+      ['replied', 'email', 'scraper', 'all', 'accounts'].forEach((t) => {
+        const panel = document.getElementById(`tab-${t}`);
+        const btn = document.getElementById(`tab-btn-${t}`);
+        if (t === tab) {
+          panel.classList.remove('hidden');
+          btn.className = 'pb-3 border-b-2 border-slate-900 text-slate-900 flex items-center gap-1.5';
+        } else {
+          panel.classList.add('hidden');
+          btn.className = 'pb-3 border-b-2 border-transparent text-slate-500 hover:text-slate-700 flex items-center gap-1.5';
+        }
+      });
+
+      if (tab === 'replied') loadReplies();
+      if (tab === 'email') loadEmailTab();
+      if (tab === 'scraper') loadScraperStatus();
+      if (tab === 'all') loadAllLeads();
+      if (tab === 'accounts') loadStats();
+    }
+
+    async function loadStats() {
+      try {
+        const res = await fetch('/api/stats');
+        const data = await res.json();
+        const c = data.counts || {};
+        document.getElementById('stat-queued').textContent = formatNumber(c.queued || 0);
+        document.getElementById('stat-scraped').textContent = formatNumber(c.scraped || 0);
+        document.getElementById('stat-scraped-email').textContent = formatNumber(data.scraped_with_email || 0);
+        document.getElementById('stat-emailed').textContent = formatNumber(c.emailed || 0);
+        document.getElementById('stat-replied').textContent = formatNumber(c.replied || 0);
+        document.getElementById('stat-accepted').textContent = formatNumber(c.accepted || 0);
+        document.getElementById('stat-rejected').textContent = formatNumber(c.rejected || 0);
+
+        const bReplied = document.getElementById('badge-replied');
+        bReplied.textContent = c.replied || 0;
+        bReplied.classList.toggle('hidden', !(c.replied > 0));
+
+        const bReady = document.getElementById('badge-ready');
+        bReady.textContent = data.scraped_with_email || 0;
+        bReady.classList.toggle('hidden', !(data.scraped_with_email > 0));
+
+        renderAccounts(data.accounts || []);
+        if (data.email_quota) renderQuotaUI(data.email_quota);
+      } catch (err) {
+        showToast('Failed to load stats', true);
+      }
+    }
+
+    async function loadReplies() {
+      const container = document.getElementById('replies-container');
+      try {
+        const res = await fetch('/api/leads?status=replied');
+        const data = await res.json();
+        const leads = data.leads || [];
+        if (!leads.length) {
+          container.innerHTML = `
+            <div class="bg-white rounded-xl border border-dashed border-slate-300 p-10 text-center text-sm text-slate-500">
+              No replies waiting for review. Click <strong>Sync Inbox Replies</strong> to check IMAP.
+            </div>`;
+          return;
+        }
+        container.innerHTML = leads.map((lead) => {
+          const u = escapeHtml(lead.username);
+          const igUrl = `https://instagram.com/${encodeURIComponent(lead.username)}`;
+          return `
+            <div class="bg-white rounded-xl border border-slate-200 p-4 shadow-sm flex flex-col md:flex-row md:items-center justify-between gap-4">
+              <div class="space-y-1.5 min-w-0">
+                <div class="flex flex-wrap items-center gap-2">
+                  <a href="${igUrl}" target="_blank" rel="noopener noreferrer"
+                     class="text-base font-bold text-blue-600 hover:underline">@${u}</a>
+                  <span class="text-xs px-2 py-0.5 rounded bg-slate-100 text-slate-700 font-medium">
+                    ${formatNumber(lead.followers)} followers
+                  </span>
+                  <span class="text-xs text-slate-500">${escapeHtml(lead.email || '—')}</span>
+                </div>
+                <p class="text-sm text-slate-700 bg-slate-50 border border-slate-100 rounded-lg px-3 py-2 break-words">
+                  ${escapeHtml(lead.reply_snippet || 'No snippet captured.')}
+                </p>
+                <p class="text-xs text-slate-400">Received: ${escapeHtml(lead.reply_received_at || '—')}</p>
+              </div>
+              <div class="flex shrink-0 gap-2">
+                <button
+                  onclick="submitDecision('${u}', 'accepted')"
+                  class="px-5 py-2.5 text-sm font-semibold rounded-lg bg-emerald-600 text-white hover:bg-emerald-700 transition"
+                >
+                  Accept
+                </button>
+                <button
+                  onclick="submitDecision('${u}', 'rejected')"
+                  class="px-5 py-2.5 text-sm font-semibold rounded-lg bg-rose-600 text-white hover:bg-rose-700 transition"
+                >
+                  Reject
+                </button>
+              </div>
+            </div>`;
+        }).join('');
+      } catch (err) {
+        showToast('Failed to load replies', true);
+      }
+    }
+
+    async function submitDecision(username, decision) {
+      try {
+        const res = await fetch(`/api/leads/${encodeURIComponent(username)}/decision`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ decision }),
+        });
+        if (!res.ok) {
+          const err = await res.json();
+          throw new Error(err.detail || 'Update failed');
+        }
+        showToast(`@${username} marked ${decision}`);
+        await Promise.all([loadStats(), loadReplies()]);
+      } catch (err) {
+        showToast(err.message, true);
+      }
+    }
+
+    // -----------------------------------------------------------------------
+    // Send Emails & Template Editor
+    // -----------------------------------------------------------------------
+
+    async function loadEmailTab() {
+      await Promise.all([loadEmailTemplate(!templateLoaded), loadReadyLeads()]);
+      await renderPreview();
+    }
+
+    async function loadEmailTemplate(overwriteInputs = true) {
+      try {
+        const res = await fetch('/api/email-template');
+        const data = await res.json();
+        if (overwriteInputs) {
+          document.getElementById('tpl-subject').value = data.subject || '';
+          document.getElementById('tpl-body').value = data.body || '';
+          templateLoaded = true;
+        }
+        renderQuotaUI(data);
+        const banner = document.getElementById('smtp-status-banner');
+        if (data.smtp_configured) {
+          banner.className = 'rounded-xl border border-emerald-200 bg-emerald-50 px-4 py-3 text-sm flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2';
+          banner.innerHTML = `
+            <span class="text-emerald-900 font-medium">
+              SMTP Ready — sending as <strong>${escapeHtml(data.smtp_from_name)}</strong> &lt;${escapeHtml(data.smtp_from)}&gt; via ${escapeHtml(data.smtp_host)}:${escapeHtml(data.smtp_port)}
+            </span>
+            <span class="text-xs px-2 py-0.5 rounded-full bg-emerald-200 text-emerald-900 font-semibold">Connected</span>`;
+        } else {
+          banner.className = 'rounded-xl border border-amber-200 bg-amber-50 px-4 py-3 text-sm flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2';
+          banner.innerHTML = `
+            <span class="text-amber-900">
+              <strong>SMTP not configured yet.</strong> Add <code>SMTP_USER</code> (or <code>IMAP_USER</code>) and an App Password in <code>SMTP_PASS</code> (or <code>IMAP_PASS</code>) inside <code>.env</code>, then restart the server.
+            </span>
+            <span class="text-xs px-2 py-0.5 rounded-full bg-amber-200 text-amber-900 font-semibold shrink-0">Setup Needed</span>`;
+        }
+      } catch (err) {
+        showToast('Failed to load email template', true);
+      }
+    }
+
+    function schedulePreview() {
+      clearTimeout(previewTimer);
+      previewTimer = setTimeout(renderPreview, 250);
+    }
+
+    async function renderPreview() {
+      const subject = document.getElementById('tpl-subject').value;
+      const body = document.getElementById('tpl-body').value;
+      try {
+        const res = await fetch('/api/email-template/preview', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ subject, body }),
+        });
+        const data = await res.json();
+        document.getElementById('preview-subject').textContent = data.subject || '—';
+        document.getElementById('preview-meta').textContent =
+          `Sample: ${data.sample_name} (${formatNumber(data.sample_followers)})`;
+        document.getElementById('email-preview-frame').srcdoc = data.html || '';
+      } catch (err) {
+        // Ignore transient typing errors
+      }
+    }
+
+    async function saveEmailTemplate() {
+      const subject = document.getElementById('tpl-subject').value.trim();
+      const body = document.getElementById('tpl-body').value.trim();
+      if (!subject || !body) {
+        showToast('Subject and body cannot be empty', true);
+        return false;
+      }
+      try {
+        const res = await fetch('/api/email-template', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ subject, body }),
+        });
+        const data = await res.json();
+        if (!res.ok) throw new Error(data.detail || 'Save failed');
+        showToast('Email template saved!');
+        await renderPreview();
+        return true;
+      } catch (err) {
+        showToast(err.message, true);
+        return false;
+      }
+    }
+
+    async function resetEmailTemplate() {
+      if (!confirm('Reset the email template back to the default SaaS partnership pitch?')) return;
+      try {
+        const res = await fetch('/api/email-template/reset', { method: 'POST' });
+        const data = await res.json();
+        if (!res.ok) throw new Error(data.detail || 'Reset failed');
+        document.getElementById('tpl-subject').value = data.subject;
+        document.getElementById('tpl-body').value = data.body;
+        showToast('Template reset to default');
+        await renderPreview();
+      } catch (err) {
+        showToast(err.message, true);
+      }
+    }
+
+    async function sendTestEmail() {
+      const toEmail = document.getElementById('test-email-input').value.trim();
+      if (!toEmail || !toEmail.includes('@')) {
+        showToast('Enter a valid email address for the test send', true);
+        return;
+      }
+      const btn = document.getElementById('btn-send-test');
+      btn.disabled = true;
+      btn.textContent = 'Sending...';
+      try {
+        const res = await fetch('/api/send-test-email', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            to_email: toEmail,
+            subject: document.getElementById('tpl-subject').value,
+            body: document.getElementById('tpl-body').value,
+          }),
+        });
+        const data = await res.json();
+        if (!res.ok) throw new Error(data.detail || 'Test send failed');
+        showToast(`Test email sent to ${data.to}`);
+      } catch (err) {
+        showToast(err.message, true);
+      } finally {
+        btn.disabled = false;
+        btn.textContent = 'Send Test Email';
+      }
+    }
+
+    async function loadReadyLeads() {
+      try {
+        const res = await fetch('/api/leads?status=scraped&has_email=true');
+        const data = await res.json();
+        readyLeads = data.leads || [];
+        document.getElementById('select-all-ready').checked = false;
+        document.getElementById('label-send-all').textContent = `Send to All Ready (${readyLeads.length})`;
+        document.getElementById('btn-send-all').disabled = false;
+        document.getElementById('btn-send-selected').disabled = false;
+        const tbody = document.getElementById('ready-table-body');
+        if (!readyLeads.length) {
+          tbody.innerHTML = '<tr><td colspan="6" class="px-4 py-8 text-center text-slate-400">No verified accounts with emails waiting right now.</td></tr>';
+          return;
+        }
+        tbody.innerHTML = readyLeads.map((lead) => {
+          const u = escapeHtml(lead.username);
+          const displayName = escapeHtml(lead.full_name || lead.username);
+          const igUrl = `https://instagram.com/${encodeURIComponent(lead.username)}`;
+          return `
+            <tr class="hover:bg-slate-50">
+              <td class="px-4 py-2.5">
+                <input type="checkbox" class="ready-checkbox rounded border-slate-300" value="${u}" />
+              </td>
+              <td class="px-4 py-2.5 font-medium">
+                <a href="${igUrl}" target="_blank" rel="noopener noreferrer" class="text-blue-600 hover:underline">@${u}</a>
+              </td>
+              <td class="px-4 py-2.5 text-slate-700">${displayName}</td>
+              <td class="px-4 py-2.5 text-slate-700">${formatNumber(lead.followers)}</td>
+              <td class="px-4 py-2.5 text-slate-700">${escapeHtml(lead.email)}</td>
+              <td class="px-4 py-2.5 text-slate-500">${escapeHtml(lead.source_seed || '—')}</td>
+            </tr>`;
+        }).join('');
+      } catch (err) {
+        showToast('Failed to load ready leads', true);
+      }
+    }
+
+    function toggleSelectAllReady(master) {
+      document.querySelectorAll('.ready-checkbox').forEach((cb) => {
+        cb.checked = master.checked;
+      });
+    }
+
+    function requestSendConfirm(sendAll) {
+      if (!readyLeads.length) {
+        showToast('No ready verified accounts with emails right now', true);
+        return;
+      }
+      const rem = Number(emailQuota.remaining_today ?? 0);
+      if (rem <= 0) {
+        showToast('Daily email limit reached — wait until tomorrow or raise DAILY_EMAIL_LIMIT in .env', true);
+        return;
+      }
+
+      let requestedCount = readyLeads.length;
+      if (!sendAll) {
+        const selected = [...document.querySelectorAll('.ready-checkbox:checked')].map((cb) => cb.value);
+        if (!selected.length) {
+          showToast('Check at least one creator box first, or click "Send to All Ready"', true);
+          return;
+        }
+        requestedCount = selected.length;
+      }
+
+      pendingSendMode = sendAll ? 'all' : 'selected';
+      const willSend = Math.min(requestedCount, rem);
+      const deferred = Math.max(0, requestedCount - willSend);
+      document.getElementById('send-confirm-text').textContent = deferred > 0
+        ? `Daily limit cutoff active: send to the first ${willSend} creator(s) now and keep ${deferred} for tomorrow?`
+        : `Ready to send the saved styled email to ${willSend} verified creator(s). Proceed?`;
+      document.getElementById('send-confirm-bar').classList.remove('hidden');
+    }
+
+    function cancelSendConfirm() {
+      pendingSendMode = null;
+      document.getElementById('send-confirm-bar').classList.add('hidden');
+    }
+
+    async function executeConfirmedSend() {
+      const mode = pendingSendMode;
+      cancelSendConfirm();
+      if (!mode) return;
+      const sendAll = mode === 'all';
+
+      // Save current editor edits before sending so what you see is always what gets sent
+      const savedOk = await saveEmailTemplate();
+      if (!savedOk) return;
+
+      const usernames = sendAll
+        ? null
+        : [...document.querySelectorAll('.ready-checkbox:checked')].map((cb) => cb.value);
+      if (!sendAll && (!usernames || !usernames.length)) {
+        showToast('No creators selected', true);
+        return;
+      }
+
+      const btnSel = document.getElementById('btn-send-selected');
+      const btnAll = document.getElementById('btn-send-all');
+      const spinner = document.getElementById(sendAll ? 'send-spinner-all' : 'send-spinner-sel');
+      btnSel.disabled = true;
+      btnAll.disabled = true;
+      spinner.classList.remove('hidden');
+
+      const box = document.getElementById('send-results-box');
+      box.classList.add('hidden');
+
+      try {
+        const res = await fetch('/api/send-emails', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(sendAll ? {} : { usernames }),
+        });
+        const data = await res.json();
+        if (!res.ok) throw new Error(data.detail || 'Batch send failed');
+
+        const skippedNote = data.skipped_limit > 0 ? ` (${data.skipped_limit} held for tomorrow)` : '';
+        showToast(`Sent ${data.sent}, failed ${data.failed}${skippedNote}`);
+        renderQuotaUI(data);
+        const failedItems = (data.results || []).filter((r) => r.status === 'failed');
+        box.classList.remove('hidden');
+        if (failedItems.length) {
+          box.innerHTML = `Sent <strong>${data.sent}</strong>, failed <strong>${data.failed}</strong>${escapeHtml(skippedNote)}: ` +
+            failedItems.map((f) => `@${escapeHtml(f.username)} (${escapeHtml(f.error)})`).join(', ');
+        } else {
+          box.innerHTML = `Sent <strong>${data.sent}</strong> email(s) and moved to <code>emailed</code>.${data.skipped_limit > 0 ? ` <strong>${data.skipped_limit}</strong> deferred due to daily limit cutoff.` : ''} Click <strong>Sync Inbox Replies</strong> later to check for replies!`;
+        }
+        await Promise.all([loadStats(), loadReadyLeads()]);
+      } catch (err) {
+        showToast(err.message, true);
+      } finally {
+        btnSel.disabled = false;
+        btnAll.disabled = false;
+        spinner.classList.add('hidden');
+      }
+    }
+
+    // -----------------------------------------------------------------------
+    // Scraper Control & Live Monitoring
+    // -----------------------------------------------------------------------
+
+    function fillScraperParams(src) {
+      if (!src) return;
+      document.getElementById('sc-max-profiles').value = src.max_profiles ?? '';
+      document.getElementById('sc-min-followers').value = src.min_followers ?? 50000;
+      document.getElementById('sc-max-followers').value = src.max_followers ?? 200000;
+      document.getElementById('sc-following-limit').value = src.following_limit ?? 1000;
+      document.getElementById('sc-unauth-max-checks').value = src.unauth_max_checks ?? 150;
+      document.getElementById('sc-batch-size').value = src.batch_size ?? 25;
+      document.getElementById('sc-daily-limit').value = src.daily_limit ?? 200;
+      document.getElementById('sc-delay-min').value = src.delay_min ?? 15;
+      document.getElementById('sc-delay-max').value = src.delay_max ?? 40;
+      document.getElementById('sc-unauth-delay-min').value = src.unauth_delay_min ?? 4.0;
+      document.getElementById('sc-unauth-delay-max').value = src.unauth_delay_max ?? 10.0;
+    }
+
+    function readScraperParams(mode = 'verify') {
+      const maxProfRaw = document.getElementById('sc-max-profiles').value.trim();
+      return {
+        mode,
+        max_profiles: maxProfRaw === '' ? null : Number(maxProfRaw),
+        min_followers: Number(document.getElementById('sc-min-followers').value || 50000),
+        max_followers: Number(document.getElementById('sc-max-followers').value || 200000),
+        following_limit: Number(document.getElementById('sc-following-limit').value || 1000),
+        unauth_max_checks: Number(document.getElementById('sc-unauth-max-checks').value || 0),
+        batch_size: Number(document.getElementById('sc-batch-size').value || 25),
+        daily_limit: Number(document.getElementById('sc-daily-limit').value || 200),
+        delay_min: Number(document.getElementById('sc-delay-min').value || 15),
+        delay_max: Number(document.getElementById('sc-delay-max').value || 40),
+        unauth_delay_min: Number(document.getElementById('sc-unauth-delay-min').value || 4.0),
+        unauth_delay_max: Number(document.getElementById('sc-unauth-delay-max').value || 10.0),
+      };
+    }
+
+    function renderScraperState(data) {
+      const running = Boolean(data.running);
+      scraperIsRunning = running;
+      activeScraperMode = running && data.params ? data.params.mode : null;
+      const queued = Number(data.queued_count ?? 0);
+      const expandable = Number(data.expandable_count ?? 0);
+      const proxiesCount = Number(data.proxies_count ?? 0);
+
+      const pill = document.getElementById('scraper-status-pill');
+      const dot = document.getElementById('dot-scraper-running');
+      const meta = document.getElementById('scraper-meta-text');
+      const btnVerify = document.getElementById('btn-start-verify');
+      const btnDiscover = document.getElementById('btn-start-discover');
+      const btnAuto = document.getElementById('btn-start-auto');
+      const btnStop = document.getElementById('btn-stop-scraper');
+
+      const qEl = document.getElementById('sc-readiness-queued');
+      const qNote = document.getElementById('sc-readiness-queued-note');
+      qEl.textContent = formatNumber(queued);
+      qEl.className = `text-2xl font-bold mt-1 ${queued === 0 ? 'text-emerald-600' : 'text-amber-600'}`;
+      qNote.textContent = queued === 0
+        ? 'All queued accounts verified.'
+        : `${queued} account(s) waiting for email verification.`;
+      document.getElementById('sc-readiness-expandable').textContent = formatNumber(expandable);
+      document.getElementById('sc-readiness-proxies').textContent = formatNumber(proxiesCount);
+
+      dot.classList.toggle('hidden', !running);
+
+      // Both modes stay equally accessible anytime — even when switching mid-run!
+      btnVerify.textContent = (running && activeScraperMode !== 'verify') ? 'Switch to Verify Emails' : 'Verify Queue Emails';
+      btnVerify.disabled = queued === 0 || (running && activeScraperMode === 'verify');
+
+      btnDiscover.textContent = (running && activeScraperMode !== 'discover') ? 'Switch to Discover New' : 'Discover New Accounts';
+      btnDiscover.disabled = expandable === 0 || (running && activeScraperMode === 'discover');
+
+      btnAuto.textContent = (running && activeScraperMode !== 'auto') ? 'Switch to Auto' : 'Verify All → Then Discover';
+      btnAuto.disabled = (running && activeScraperMode === 'auto');
+
+      btnStop.disabled = !running;
+      document.querySelectorAll('.sc-param').forEach((el) => { el.disabled = running; });
+
+      if (running) {
+        const modeLabel = activeScraperMode ? activeScraperMode.toUpperCase() : 'RUNNING';
+        pill.className = 'inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-xs font-semibold bg-emerald-100 text-emerald-800';
+        pill.innerHTML = `<span class="inline-block w-2 h-2 rounded-full bg-emerald-500 animate-pulse"></span> ${escapeHtml(modeLabel)} (PID ${escapeHtml(data.pid)})`;
+        meta.textContent = `Started at ${data.started_at || '—'} · Click any other mode button to switch immediately.`;
+      } else if (data.was_stopped) {
+        pill.className = 'inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-xs font-semibold bg-amber-100 text-amber-800';
+        pill.textContent = 'Stopped';
+        meta.textContent = `Stopped at ${data.ended_at || '—'}`;
+      } else if (data.exit_code !== null && data.exit_code !== undefined) {
+        const ok = data.exit_code === 0;
+        pill.className = `inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-xs font-semibold ${ok ? 'bg-blue-100 text-blue-800' : 'bg-rose-100 text-rose-800'}`;
+        pill.textContent = ok ? 'Finished (code 0)' : `Exited (code ${data.exit_code})`;
+        meta.textContent = `Ended at ${data.ended_at || '—'}`;
+      } else {
+        pill.className = 'inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-xs font-semibold bg-slate-100 text-slate-700';
+        pill.textContent = 'Idle';
+        meta.textContent = 'Run Verify Emails or Discover New Accounts anytime — or switch modes in one click while running.';
+      }
+
+      if (!scraperDefaultsLoaded) {
+        fillScraperParams(Object.keys(data.params || {}).length ? data.params : data.defaults);
+        scraperDefaultsLoaded = true;
+      }
+
+      const logs = data.logs || [];
+      const logBox = document.getElementById('scraper-log-box');
+      document.getElementById('scraper-log-count').textContent = logs.length;
+      if (logs.length) {
+        logBox.textContent = logs.join('\n');
+        if (document.getElementById('scraper-autoscroll').checked) {
+          logBox.scrollTop = logBox.scrollHeight;
+        }
+      } else {
+        logBox.textContent = 'No logs yet. Click "Start Scraper" to begin.';
+      }
+
+      // Refresh top stats automatically whenever new log lines arrive while running
+      if (data.total_log_lines !== lastScraperLogTotal) {
+        lastScraperLogTotal = data.total_log_lines || 0;
+        if (running || data.exit_code !== null) loadStats();
+      }
+
+      // Schedule next poll if running or user is viewing the Scraper tab
+      clearTimeout(scraperPollTimer);
+      if (running || currentTab === 'scraper') {
+        scraperPollTimer = setTimeout(loadScraperStatus, running ? 2000 : 5000);
+      }
+    }
+
+    async function loadScraperStatus() {
+      try {
+        const res = await fetch('/api/scraper/status');
+        const data = await res.json();
+        renderScraperState(data);
+      } catch (err) {
+        // Ignore transient network errors during poll
+      }
+    }
+
+    async function startOrSwitchScraper(mode = 'verify') {
+      const payload = readScraperParams(mode);
+      if (payload.min_followers > payload.max_followers) {
+        showToast('Min followers cannot exceed Max followers', true);
+        return;
+      }
+      const endpoint = scraperIsRunning ? '/api/scraper/switch' : '/api/scraper/start';
+      try {
+        const res = await fetch(endpoint, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(payload),
+        });
+        const data = await res.json();
+        if (!res.ok) throw new Error(data.detail || 'Failed to start scraper');
+        const verb = scraperIsRunning ? 'Switched to' : 'Started';
+        showToast(`${verb} ${mode.toUpperCase()} mode (PID ${data.pid})`);
+        renderScraperState(data);
+      } catch (err) {
+        showToast(err.message, true);
+      }
+    }
+
+    async function stopScraper() {
+      try {
+        const res = await fetch('/api/scraper/stop', { method: 'POST' });
+        const data = await res.json();
+        if (!res.ok) throw new Error(data.detail || 'Failed to stop scraper');
+        showToast('Scraper stopped');
+        renderScraperState(data);
+      } catch (err) {
+        showToast(err.message, true);
+      }
+    }
+
+    async function clearScraperLogs() {
+      try {
+        const res = await fetch('/api/scraper/clear-logs', { method: 'POST' });
+        const data = await res.json();
+        renderScraperState(data);
+      } catch (err) {
+        showToast('Failed to clear logs', true);
+      }
+    }
+
+    async function loadAllLeads() {
+      const status = document.getElementById('filter-status').value;
+      const hasEmail = document.getElementById('filter-email').checked;
+      const params = new URLSearchParams();
+      if (status) params.set('status', status);
+      if (hasEmail) params.set('has_email', 'true');
+
+      try {
+        const res = await fetch(`/api/leads?${params.toString()}`);
+        const data = await res.json();
+        const leads = data.leads || [];
+        document.getElementById('leads-count').textContent = `${leads.length} lead(s)`;
+        const tbody = document.getElementById('leads-table-body');
+        if (!leads.length) {
+          tbody.innerHTML = '<tr><td colspan="6" class="px-4 py-8 text-center text-slate-400">No leads match these filters.</td></tr>';
+          return;
+        }
+        tbody.innerHTML = leads.map((lead) => {
+          const igUrl = `https://instagram.com/${encodeURIComponent(lead.username)}`;
+          const extUrl = lead.external_url
+            ? `<a href="${escapeHtml(lead.external_url)}" target="_blank" rel="noopener noreferrer" class="text-blue-600 hover:underline truncate block max-w-[200px]">${escapeHtml(lead.external_url)}</a>`
+            : '—';
+          return `
+            <tr class="hover:bg-slate-50">
+              <td class="px-4 py-2.5 font-medium">
+                <a href="${igUrl}" target="_blank" rel="noopener noreferrer" class="text-blue-600 hover:underline">@${escapeHtml(lead.username)}</a>
+              </td>
+              <td class="px-4 py-2.5 text-slate-700">${formatNumber(lead.followers)}</td>
+              <td class="px-4 py-2.5 text-slate-700">${escapeHtml(lead.email || '—')}</td>
+              <td class="px-4 py-2.5">${statusBadge(lead.status)}</td>
+              <td class="px-4 py-2.5 text-slate-500">${escapeHtml(lead.source_seed || '—')}</td>
+              <td class="px-4 py-2.5 text-slate-500">${extUrl}</td>
+            </tr>`;
+        }).join('');
+      } catch (err) {
+        showToast('Failed to load leads', true);
+      }
+    }
+
+    function renderAccounts(accounts) {
+      const tbody = document.getElementById('accounts-table-body');
+      if (!accounts.length) {
+        tbody.innerHTML = '<tr><td colspan="6" class="px-4 py-8 text-center text-slate-400">No burner accounts yet. Paste <code>IG_SESSION_ID</code> into <code>.env</code> and run <code>python scraper.py</code>.</td></tr>';
+        return;
+      }
+      tbody.innerHTML = accounts.map((acct) => {
+        const badge = acct.is_cooling_down
+          ? `<span class="inline-flex px-2 py-0.5 rounded-full text-xs font-semibold bg-rose-100 text-rose-700">Cooldown until ${escapeHtml(acct.cooldown_until)}</span>`
+          : `<span class="inline-flex px-2 py-0.5 rounded-full text-xs font-semibold bg-emerald-100 text-emerald-700">Healthy</span>`;
+        return `
+          <tr class="hover:bg-slate-50">
+            <td class="px-4 py-2.5 font-medium">@${escapeHtml(acct.account_id)}</td>
+            <td class="px-4 py-2.5 text-slate-600">${escapeHtml(acct.session_file || '—')}</td>
+            <td class="px-4 py-2.5 text-slate-500">${acct.proxy_url ? 'Configured' : 'None'}</td>
+            <td class="px-4 py-2.5 font-semibold text-slate-800">${formatNumber(acct.daily_requests || 0)} / 200</td>
+            <td class="px-4 py-2.5 text-slate-500">${escapeHtml(acct.last_reset_date || '—')}</td>
+            <td class="px-4 py-2.5">${badge}</td>
+          </tr>`;
+      }).join('');
+    }
+
+    async function addSeeds() {
+      const input = document.getElementById('seed-input');
+      const raw = input.value.trim();
+      if (!raw) {
+        showToast('Paste at least one username first', true);
+        return;
+      }
+      try {
+        const res = await fetch('/api/seeds', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ usernames: raw }),
+        });
+        const data = await res.json();
+        if (!res.ok) throw new Error(data.detail || 'Failed to add seeds');
+        input.value = '';
+        showToast(`Added ${data.added} seed(s), skipped ${data.skipped_duplicates} duplicate(s)`);
+        await refreshAll();
+      } catch (err) {
+        showToast(err.message, true);
+      }
+    }
+
+    async function markExportedEmailed() {
+      if (!confirm('Mark all scraped leads that have an email as "emailed"?')) return;
+      try {
+        const res = await fetch('/api/leads/mark-emailed', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({}),
+        });
+        const data = await res.json();
+        if (!res.ok) throw new Error(data.detail || 'Failed to update leads');
+        showToast(`Marked ${data.updated} lead(s) as emailed`);
+        await refreshAll();
+      } catch (err) {
+        showToast(err.message, true);
+      }
+    }
+
+    async function syncInbox() {
+      const btn = document.getElementById('btn-sync-inbox');
+      const spinner = document.getElementById('sync-spinner');
+      const label = document.getElementById('sync-label');
+      btn.disabled = true;
+      btn.classList.add('opacity-75', 'cursor-not-allowed');
+      spinner.classList.remove('hidden');
+      label.textContent = 'Syncing...';
+
+      try {
+        const res = await fetch('/api/sync-inbox', { method: 'POST' });
+        const data = await res.json();
+        if (!res.ok) throw new Error(data.detail || 'IMAP sync failed');
+        showToast(`Scanned ${data.scanned} email(s), matched ${data.matched} new repl(ies)`);
+        await refreshAll();
+      } catch (err) {
+        showToast(err.message, true);
+      } finally {
+        btn.disabled = false;
+        btn.classList.remove('opacity-75', 'cursor-not-allowed');
+        spinner.classList.add('hidden');
+        label.textContent = 'Sync Inbox Replies';
+      }
+    }
+
+    async function refreshAll() {
+      await Promise.all([loadStats(), loadScraperStatus()]);
+      if (currentTab === 'replied') await loadReplies();
+      if (currentTab === 'email') await loadEmailTab();
+      if (currentTab === 'all') await loadAllLeads();
+    }
+
+    refreshAll();
+  </script>
+</body>
+</html>
